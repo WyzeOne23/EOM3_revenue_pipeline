@@ -13,43 +13,20 @@ Copy the block below once for every fault you fixed.
 
 ### Fault 1: Duplicate Data on Second Run (Operations, 07:45)
 
-- **Symptom:** Running the pipeline a second time doubled the figures in the table (from £55,069.98/13,102 payments to £110,139.96/26,204 payments)
+- **Symptom:** Running the pipeline a second time doubled the figures in the table (from £55,069.98/13,102 payments to £110,139.96/26,204 payments). Operations tried this at 7 30am and they got double figures from yesterday.
 - **Root cause:** load.py- line 14 of load_table function. The code appended the rows instead of replacing them
 - **Fix:** changed "append" to "replace" on line 14
 - **Prevention:** Add a test that calls load_table twice with the same data and checks that the table still has 6 rows instead of 12, plus a check in run_pipeline.py that fails if the loaded row count is greater than expected
 
-## Checks after the fixes
 
-Paste the last lines that `python run_pipeline.py` prints on its second run, and the summary line
-from `pytest`.
+### Fault 2: Missing Targets (NaN) (Finance, 08:20) We sent targets for both stores for February, March and April. The report doesn't show a single target.
 
-```
-(paste here)
-```
-
-## Anything still open
-
-Faults you suspect but didn't fix, or questions you would ask the business.
-
-### Fault 2
-
-- **Symptom:** what someone saw, and which message it explains.
-- **Root cause:** the file and function, and why the code gave the wrong result.
-- **Fix:** what you changed.
+- **Symptom:** target_gbp and pct_of_target are showing NaN for all 6 rows. When outputting or testing clean_targets function, every single month became 2007-01-01, the store ids are also messed up and have some missing values (NAs)
+- **Root cause:** Is in the clean_targets function in transform.py. This is because by default in pandas, pd.to_datetime() assumes US month-first formatting (mm/dd/yyyy) unless it is explicitly mentioned otherwise. Also, the regex in line 28 only focuses on filtering for store IDs with a capital S. The raw target data has mixed cases and different fomatting including the use of - and 0. Therefore, the regex needs to be updated too.
+- **Fix:** To fix this, I added format="%d/%m/%Y" on line 29 of transform.py and also in line 28 
 - **Prevention:** a test, a check or a habit that would catch this next time.
 
-## Checks after the fixes
 
-Paste the last lines that `python run_pipeline.py` prints on its second run, and the summary line
-from `pytest`.
-
-```
-(paste here)
-```
-
-## Anything still open
-
-Faults you suspect but didn't fix, or questions you would ask the business.
 
 ### Fault 3
 
