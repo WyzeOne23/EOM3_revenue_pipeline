@@ -42,33 +42,18 @@ Copy the block below once for every fault you fixed.
 - **Fix:** Updated PAYMENTS_SQL to use p.payment_date < CAST(:end AS date) + 1 and updated the CSV fallback in extract_payments() to compare normalized dates, matching the date boundary logic in pipeline/checks.py.
 - **Prevention:** Add a unit test for extract_payments() using payments timestamped later in the day on REPORT_END
 
+Loaded 6 rows into fm_store_monthly_revenue
+Loaded: £60,793.87 from 14,413 payments
+Source: £60,797.86 from 14,414 payments
+
+### Fault 6: Customer Services, 09:05, unreturned rentals. The report says there were no payments for unreturned rentals in any month. We know a film rented from store 2 in March has never come back. 
+
+- **Symptom:** There is currently 1 payment missing still missing preventing totals from matching source. This is a difference of £3.99, assuming this is the one unreturned rental in March
+- **Root cause:** in transform.py inside clean_payments(), calling drop.na() in line 8 without a subset drops a row if any column is missing. This means this unreturned rental was dropped and is missing.
+- **Fix:** added subsets for drop.na()- namely: (subset=["payment_id", "amount", "payment_date", "store_id"])
+- **Prevention:** test_clean_payments_keeps_unreturned_rentals in tests/test_transform.py. Gnerally best to avoid calling blanket .dropna() without specifying required columns in subset
 
 
-### Fault 6
-
-- **Symptom:** what someone saw, and which message it explains.
-- **Root cause:** the file and function, and why the code gave the wrong result.
-- **Fix:** what you changed.
-- **Prevention:** a test, a check or a habit that would catch this next time.
-
-## Checks after the fixes
-
-Paste the last lines that `python run_pipeline.py` prints on its second run, and the summary line
-from `pytest`.
-
-```
-(paste here)
-```
-
-## Anything still open
-
-Faults you suspect but didn't fix, or questions you would ask the business.
-### Fault 6
-
-- **Symptom:** what someone saw, and which message it explains.
-- **Root cause:** the file and function, and why the code gave the wrong result.
-- **Fix:** what you changed.
-- **Prevention:** a test, a check or a habit that would catch this next time.
 
 ## Checks after the fixes
 
@@ -76,9 +61,16 @@ Paste the last lines that `python run_pipeline.py` prints on its second run, and
 from `pytest`.
 
 ```
-(paste here)
+Loaded 6 rows into fm_store_monthly_revenue
+Loaded: £60,797.86 from 14,414 payments
+Source: £60,797.86 from 14,414 payments
+Totals match the source: True
 ```
 
 ## Anything still open
 
 Faults you suspect but didn't fix, or questions you would ask the business.
+
+Store 2 manager, 09:15 (stretch). I reran the dashboard and it still stops at March.
+
+this still needs to be loked at ^
